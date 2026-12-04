@@ -3,11 +3,13 @@ const { eq } = require("drizzle-orm");
 const bcrypt = require("bcrypt");
 const jwt = require("jsonwebtoken");
 const db = require("../db/db");
-const { users } = require("../db/schema");
+const { users, lessons, bookings } = require("../db/schema");
 const router = express.Router();
 
 const JWT_SECRET = "nagyon_titkos_kulcs_123";
 
+
+//Bejelentkezes, Jelszo Hasheles es Titkositas (sokat szarakodtam vele)
 router.post("/login", async (req, res) => {
   try {
     const { email, password } = req.body;
@@ -48,5 +50,37 @@ router.post("/login", async (req, res) => {
     res.status(500).json({ message: "Szerverhiba történt." });
   }
 });
+
+router.post("/create", async (req, res) => {
+  try {
+    const { title, description, capacity} = req.body;
+    const rawStart = req.body.start_time || req.body.startTime;
+    const rawEnd = req.body.end_time || req.body.endTime;
+    const startDate = new Date(rawStart);
+    const endDate = new Date(rawEnd);
+
+    if (isNaN(startDate.getTime()) || isNaN(endDate.getTime())) {
+  return res.status(400).json({
+    error: "Érvénytelen dátum!",
+    receivedBody: req.body,
+  });
+}
+
+        await db.insert(lessons).values({
+            title,
+            description,
+            startTime: startDate,
+            endTime: endDate,
+            capacity
+        });
+        return res.status(201).json({ message: "Óra sikeresen létrehozva!" });
+    }
+    
+    catch(err){
+      console.error("Hiba az Óra létrehozása során:", err);
+      return res.status(500).json({ error: err.message });
+    }
+})
+
 
 module.exports = router;
