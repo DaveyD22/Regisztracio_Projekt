@@ -1,6 +1,7 @@
 const express = require("express");
 const { eq } = require("drizzle-orm");
 
+
 const db = require("../db/db");
 const { users } = require("../db/schema");
 
