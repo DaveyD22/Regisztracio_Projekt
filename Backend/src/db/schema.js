@@ -1,4 +1,4 @@
-const { mysqlTable, int, varchar, datetime, timestamp } = require("drizzle-orm/mysql-core");
+const { mysqlTable, int, varchar, datetime, timestamp, uniqueIndex } = require("drizzle-orm/mysql-core");
 
 const users = mysqlTable("users", {
   id: int("id").primaryKey().autoincrement(),
@@ -30,7 +30,12 @@ const bookings = mysqlTable(
       .notNull()
       .references(() => lessons.id, { onDelete: "cascade" }),
     status: varchar("status", { length: 50 }).default("CONFIRMED").notNull(),
-    createdAt: timestamp("created_at").defaultNow(),
-  }
+    createdAt: timestamp("created_at").defaultNow(),},
+    (table) => ({
+    userLessonUnique: uniqueIndex("user_lesson_unique").on(
+      table.userId,
+      table.lessonId
+    ),
+  })
 );
 module.exports = { users, lessons, bookings };

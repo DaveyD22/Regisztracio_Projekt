@@ -1,9 +1,10 @@
 const express = require("express");
-const { eq, like } = require("drizzle-orm");
+const { eq, like, and, count} = require("drizzle-orm");
 const bcrypt = require("bcrypt");
 const jwt = require("jsonwebtoken");
 const db = require("../db/db");
 const { users, lessons, bookings } = require("../db/schema");
+const { verifyToken } = require("../middleware");
 const router = express.Router();
 
 const JWT_SECRET = "nagyon_titkos_kulcs_123";
@@ -77,7 +78,7 @@ router.post("/create", async (req, res) => {
             description,
             startTime: startDate,
             endTime: endDate,
-            Teacher_name: req.body.teacher_name, // Matches snake_case in your schema.js
+            Teacher_name: req.body.teacher_name,
             Room_name: req.body.room_name,
             capacity
         });
@@ -107,5 +108,91 @@ router.get("/", async (req, res) => {
   }
 });
 
+
+router.post("/book", verifyToken, async (req, res) => {
+  try {
+    const userId = req.user.userId;
+    const { lessonId } = req.body;
+
+    if (!lessonId) {
+      return res.status(400).json({ message: "Az óra azonosítója (lessonId) kötelező!" });
+    }
+    const foundLessons = await db
+      .select()
+      .from(lessons)
+      .where(eq(lessons.id, Number(lessonId)))
+      .limit(1);
+
+    const lesson = foundLessons[0];
+    if (!lesson) {
+      return res.status(404).json({ message: "A megadott óra nem található!" });
+    }
+    const [{ bookedCount }] = await db
+      .select({ bookedCount: count() })
+      .from(bookings)
+      .where(
+        and(
+          eq(bookings.lessonId, Number(lessonId)),
+          eq(bookings.status, "CONFIRMED")
+        )
+      );
+
+    if (bookedCount >= lesson.capacity) {
+      return res.status(400).json({ message: "Sajnos ez az óra már megtelt!" });
+    }
+    await db.insert(bookings).values({
+      userId: userId,
+      lessonId: Number(lessonId),
+      status: "CONFIRMED",
+    });
+
+    return res.status(201).json({ message: "Sikeres jelentkezés az órára!" });
+  } catch (err) {
+    if (err.code === "ER_DUP_ENTRY" || err.cause?.code === "ER_DUP_ENTRY") {
+      return res.status(409).json({ message: "Már jelentkeztél erre az órára!" });
+    }
+
+    console.error("Hiba a jelentkezés során:", err);
+    return res.status(500).json({ message: "Szerverhiba történt." });
+  }
+});
+
+router.delete("/book/:lessonId", verifyToken, async (req, res) => {
+  try {
+    const userId = req.user.userId;
+    const lessonId = Number(req.params.lessonId);
+
+    if (!lessonId || isNaN(lessonId)) {
+      return res.status(400).json({ message: "Érvénytelen óra azonosító!" });
+    }
+    const existingBooking = await db
+      .select()
+      .from(bookings)
+      .where(
+        and(
+          eq(bookings.userId, userId),
+          eq(bookings.lessonId, lessonId)
+        )
+      )
+      .limit(1);
+
+    if (existingBooking.length === 0) {
+      return res.status(404).json({ message: "Nincs jelentkezésed erre az órára!" });
+    }
+    await db
+      .delete(bookings)
+      .where(
+        and(
+          eq(bookings.userId, userId),
+          eq(bookings.lessonId, lessonId)
+        )
+      );
+
+    return res.status(200).json({ message: "Jelentkezés sikeresen lemondva!" });
+  } catch (err) {
+    console.error("Hiba a jelentkezés lemondása során:", err);
+    return res.status(500).json({ message: "Szerverhiba történt." });
+  }
+});
 
 module.exports = router;
