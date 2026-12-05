@@ -195,4 +195,32 @@ router.delete("/book/:lessonId", verifyToken, async (req, res) => {
   }
 });
 
+router.get("/my-bookings", verifyToken, async (req, res) => {
+  try {
+    const userId = req.user.userId;
+
+    const myBookings = await db
+      .select({
+        bookingId: bookings.id,
+        status: bookings.status,
+        bookedAt: bookings.createdAt,
+        lessonId: lessons.id,
+        title: lessons.title,
+        teacherName: lessons.Teacher_name,
+        roomName: lessons.Room_name,
+        description: lessons.description,
+        startTime: lessons.startTime,
+        endTime: lessons.endTime,
+      })
+      .from(bookings)
+      .innerJoin(lessons, eq(bookings.lessonId, lessons.id))
+      .where(eq(bookings.userId, userId));
+
+    return res.status(200).json(myBookings);
+  } catch (err) {
+    console.error("Hiba a saját jelentkezések lekérdezése során:", err);
+    return res.status(500).json({ message: "Szerverhiba történt." });
+  }
+});
+
 module.exports = router;
