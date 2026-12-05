@@ -1,5 +1,5 @@
 const express = require("express");
-const { eq } = require("drizzle-orm");
+const { eq, like } = require("drizzle-orm");
 const bcrypt = require("bcrypt");
 const jwt = require("jsonwebtoken");
 const db = require("../db/db");
@@ -89,6 +89,23 @@ router.post("/create", async (req, res) => {
       return res.status(500).json({ error: err.message });
     }
 })
+
+router.get("/", async (req, res) => {
+  try {
+    const { search } = req.query;
+    const results = search
+      ? await db
+          .select()
+          .from(lessons)
+          .where(like(lessons.title, `%${search}%`))
+      : await db.select().from(lessons);
+
+    return res.status(200).json(results);
+  } catch (err) {
+    console.error("Hiba az órák lekérdezése során:", err);
+    return res.status(500).json({ error: "Szerverhiba történt." });
+  }
+});
 
 
 module.exports = router;
