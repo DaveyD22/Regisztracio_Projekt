@@ -21,4 +21,11 @@ function verifyToken(req, res, next) {
   }
 }
 
-module.exports = { verifyToken };
+function verifyAdmin(req, res, next) {
+  if (!req.user || req.user.role?.toUpperCase() !== "ADMIN") {
+    return res.status(403).json({ message: "Hozzáférés megtagadva! Csak adminisztrátorok végezhetik ezt a műveletet." });
+  }
+  next();
+}
+
+module.exports = { verifyToken, verifyAdmin };

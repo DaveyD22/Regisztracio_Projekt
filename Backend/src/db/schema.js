@@ -4,7 +4,8 @@ const users = mysqlTable("users", {
   id: int("id").primaryKey().autoincrement(),
   name: varchar("name", { length: 255 }).notNull(),
   email: varchar("email", { length: 255 }).notNull().unique(),
-  password: varchar("password", { length: 255 }).notNull()
+  password: varchar("password", { length: 255 }).notNull(),
+  role: varchar("role", { length: 20 }).default("USER").notNull(),
 });
 
 const lessons = mysqlTable("lessons", {

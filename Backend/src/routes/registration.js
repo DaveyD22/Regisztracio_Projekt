@@ -4,7 +4,7 @@ const bcrypt = require("bcrypt");
 const jwt = require("jsonwebtoken");
 const db = require("../db/db");
 const { users, lessons, bookings } = require("../db/schema");
-const { verifyToken } = require("../middleware");
+const { verifyToken, verifyAdmin } = require("../middleware");
 const router = express.Router();
 
 const JWT_SECRET = "nagyon_titkos_kulcs_123";
@@ -32,11 +32,13 @@ router.post("/login", async (req, res) => {
     if (!isPasswordValid) {
       return res.status(401).json({ message: "Hibás email cím vagy jelszó!" });
     }
+    console.log("BELÉPŐ USER AZ ADATBÁZISBÓL:", user);
+
     const token = jwt.sign(
-      { userId: user.id, email: user.email },
-      JWT_SECRET,
-      { expiresIn: "24h" }
-    );
+  { userId: user.id, email: user.email, role: user.role },
+  JWT_SECRET,
+  { expiresIn: "24h" }
+);
     res.status(200).json({
       message: "Sikeres bejelentkezés!",
       token,
@@ -52,7 +54,7 @@ router.post("/login", async (req, res) => {
   }
 });
 
-router.post("/create", async (req, res) => {
+router.post("/create", verifyToken, verifyAdmin, async (req, res) => {
   try {
     const { title, description, capacity, teacher_name, room_name } = req.body;
     const rawStart = req.body.start_time || req.body.startTime;
@@ -219,6 +221,35 @@ router.get("/my-bookings", verifyToken, async (req, res) => {
     return res.status(200).json(myBookings);
   } catch (err) {
     console.error("Hiba a saját jelentkezések lekérdezése során:", err);
+    return res.status(500).json({ message: "Szerverhiba történt." });
+  }
+});
+
+router.delete("/delete-lesson/:id", verifyToken, verifyAdmin, async (req, res) => {
+  try {
+    const lessonId = Number(req.params.id);
+
+    if (!lessonId || isNaN(lessonId)) {
+      return res.status(400).json({ message: "Érvénytelen óra azonosító!" });
+    }
+
+    const existingLesson = await db
+      .select()
+      .from(lessons)
+      .where(eq(lessons.id, lessonId))
+      .limit(1);
+
+    if (existingLesson.length === 0) {
+      return res.status(404).json({ message: "A megadott óra nem található!" });
+    }
+    await db.delete(bookings).where(eq(bookings.lessonId, lessonId));
+    await db.delete(lessons).where(eq(lessons.id, lessonId));
+
+    return res.status(200).json({
+      message: "Az óra és a hozzá tartozó összes jelentkezés sikeresen törölve!",
+    });
+  } catch (err) {
+    console.error("Hiba az óra törlése során:", err);
     return res.status(500).json({ message: "Szerverhiba történt." });
   }
 });
