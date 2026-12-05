@@ -1,0 +1,75 @@
+admin es a user tokeneket bejelentkezessel lehet megszerezni (minden bejelentkezesnel ujat general)
+
+
+
+--------------------------------------------------------------------------------------------------------------------------------------------------------
+
+Bejelentkezes: POST http://localhost:3000/login
+
+{
+"email": "user@example.com",
+"password": "user123"
+}
+VAGY
+
+{
+"email": "admin@example.com",
+"password": "admin123"
+}
+
+--------------------------------------------------------------------------------------------------------------------------------------------------------
+
+Ora Letrehozasa: POST http://localhost:3000/create
+{
+  "title": "Kezdő Jóga",
+  "description": "60 perces átmozgató jógaóra kezdőknek.",
+  "start_time": "2026-12-10T17:00:00",
+  "end_time": "2026-12-10T18:00:00",
+  "teacher_name": "Szakiii",
+  "room_name": "A1",
+  "capacity": 15
+}
+
+
+
+Jelentkezes Az Orakra: 
+POST http://localhost:3000/api/registration/book
+
+
+login es token masolas
+authorization: Auth type: bearer token: amit kimasoltal
+
+- Json: {lessonId: *Szam*}
+--------------------------------------------------------------------------------------------------------------------------------------------------------
+
+
+
+Jelentkezes Torlese:
+
+DELETE http://localhost:3000/api/registraion/book/*Szam*
+
+login es token masolas
+authorization: Auth type: bearer token: amit kimasoltal
+
+--------------------------------------------------------------------------------------------------------------------------------------------------------
+
+
+Jelentkezett oraim:
+
+GET http://localhost:3000/api/registration/my-bookings
+
+login es token masolas
+authorization: Auth type: bearer token: amit kimasoltal
+
+
+
+
+
+--------------------------------------------------------------------------------------------------------------------------------------------------------
+
+Egesz ora Torlese (csakis adminnal mukodik)
+
+eloszor login es token masolas
+
+DELETE http://localhost:3000/api/registration/delete-lesson/*SZAM*
+
