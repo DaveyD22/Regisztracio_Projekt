@@ -1,5 +1,5 @@
 const express = require("express");
-const { eq, like, and, count} = require("drizzle-orm");
+const { eq, like, and, count, lt, gt} = require("drizzle-orm");
 const bcrypt = require("bcrypt");
 const jwt = require("jsonwebtoken");
 const db = require("../db/db");
@@ -74,6 +74,29 @@ router.post("/create", verifyToken, verifyAdmin, async (req, res) => {
     receivedBody: req.body,
   });
 }
+    if (startDate >= endDate) {
+      return res.status(400).json({
+        error: "A kezdési időpontnak korábbinak kell lennie a befejezésnél!",
+      });
+    }
+    const overlappingLessons = await db
+      .select()
+      .from(lessons)
+      .where(
+        and(
+          eq(lessons.Room_name, room_name),
+          lt(lessons.startTime, endDate),
+          gt(lessons.endTime, startDate)
+        )
+      )
+      .limit(1);
+
+    if (overlappingLessons.length > 0) {
+      return res.status(409).json({
+        error: "Teremütközés! Ebben a teremben ebben az időpontban már van egy meghirdetett óra.",
+        conflictWith: overlappingLessons[0],
+      });
+    }
 
         await db.insert(lessons).values({
             title,
