@@ -10,6 +10,8 @@ const users = mysqlTable("users", {
 const lessons = mysqlTable("lessons", {
   id: int("id").primaryKey().autoincrement(),
   title: varchar("title", { length: 255 }).notNull(),
+  Teacher_name: varchar("teacher_name", { length: 255 }).notNull(),
+  Room_name: varchar("room_name", { length: 255 }).notNull(),
   description: varchar("description", { length: 255 }).notNull(),
   startTime: datetime("start_time").notNull(),
   endTime: datetime("end_time").notNull(),

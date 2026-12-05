@@ -53,11 +53,17 @@ router.post("/login", async (req, res) => {
 
 router.post("/create", async (req, res) => {
   try {
-    const { title, description, capacity} = req.body;
+    const { title, description, capacity, teacher_name, room_name } = req.body;
     const rawStart = req.body.start_time || req.body.startTime;
     const rawEnd = req.body.end_time || req.body.endTime;
     const startDate = new Date(rawStart);
     const endDate = new Date(rawEnd);
+
+    if (!title || !description || !capacity || !teacher_name || !room_name) {
+      return res.status(400).json({
+        error: "Minden mező kitöltése kötelező!",
+      });
+    }
 
     if (isNaN(startDate.getTime()) || isNaN(endDate.getTime())) {
   return res.status(400).json({
@@ -71,6 +77,8 @@ router.post("/create", async (req, res) => {
             description,
             startTime: startDate,
             endTime: endDate,
+            Teacher_name: req.body.teacher_name, // Matches snake_case in your schema.js
+            Room_name: req.body.room_name,
             capacity
         });
         return res.status(201).json({ message: "Óra sikeresen létrehozva!" });
