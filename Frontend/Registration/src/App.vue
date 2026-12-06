@@ -1,7 +1,11 @@
+<script setup lang="ts">
+import RegistrationManager from './components/registrationManager.vue';
+
+</script>
+
 <script setup>
-import HelloWorld from './components/HelloWorld.vue'
 </script>
 
 <template>
-  <HelloWorld />
+  <RegistrationManager/>
 </template>
