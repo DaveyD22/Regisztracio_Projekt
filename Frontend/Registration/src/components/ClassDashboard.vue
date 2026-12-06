@@ -1,5 +1,76 @@
 <script setup>
+import { computed, onMounted, ref } from 'vue'
+import { applyForClass, cancelBooking, getClasses, getMyBookings } from '../api/registration.js'
 
+const emit = defineEmits(['logout'])
+const classes = ref([])
+const bookings = ref([])
+const search = ref('')
+const loading = ref(true)
+const busyId = ref(null)
+const notice = ref({ type: '', text: '' })
+const user = (() => {
+  try { return JSON.parse(localStorage.getItem('authUser') || '{}') } catch { return {} }
+})()
+const bookedIds = computed(() => new Set(bookings.value.map(item => Number(item.lessonId))))
+
+function dateTime(value) {
+  if (!value) return 'Time not specified'
+  return new Date(value).toLocaleString(undefined, {
+    dateStyle: 'medium', timeStyle: 'short'
+  })
+}
+
+async function loadData() {
+  loading.value = true
+  try {
+    const [classData, bookingData] = await Promise.all([getClasses(search.value), getMyBookings()])
+    classes.value = Array.isArray(classData) ? classData : []
+    bookings.value = Array.isArray(bookingData) ? bookingData : []
+  } catch (error) {
+    notice.value = { type: 'error', text: error.message }
+  } finally {
+    loading.value = false
+  }
+}
+
+async function apply(lesson) {
+  busyId.value = lesson.id
+  notice.value = { type: '', text: '' }
+  try {
+    const result = await applyForClass(lesson.id)
+    notice.value = { type: 'success', text: result.message || 'You have applied for this class.' }
+    await loadData()
+  } catch (error) {
+    notice.value = { type: 'error', text: error.message }
+  } finally {
+    busyId.value = null
+  }
+}
+
+async function cancel(lessonId) {
+  busyId.value = lessonId
+  try {
+    const result = await cancelBooking(lessonId)
+    notice.value = { type: 'success', text: result.message || 'Your application was cancelled.' }
+    await loadData()
+  } catch (error) {
+    notice.value = { type: 'error', text: error.message }
+  } finally {
+    busyId.value = null
+  }
+}
+
+async function searchClasses() {
+  try {
+    const result = await getClasses(search.value)
+    classes.value = Array.isArray(result) ? result : []
+  } catch (error) {
+    notice.value = { type: 'error', text: error.message }
+  }
+}
+
+onMounted(loadData)
 </script>
 
 <template>

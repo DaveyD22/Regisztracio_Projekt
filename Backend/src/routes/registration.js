@@ -7,8 +7,60 @@ const { users, lessons, bookings } = require("../db/schema");
 const { verifyToken, verifyAdmin } = require("../middleware");
 const router = express.Router();
 
-const JWT_SECRET = "nagyon_titkos_kulcs_123";
+const JWT_SECRET = process.env.JWT_SECRET || "nagyon_titkos_kulcs_123";
 
+
+
+// Student account registration. New accounts always receive the USER role.
+router.post("/register", async (req, res) => {
+  try {
+    const name = String(req.body.name || "").trim();
+    const email = String(req.body.email || "").trim().toLowerCase();
+    const password = String(req.body.password || "");
+
+    if (!name || !email || !password) {
+      return res.status(400).json({ message: "Name, email and password are required." });
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      return res.status(400).json({ message: "Please provide a valid email address." });
+    }
+    if (password.length < 8) {
+      return res.status(400).json({ message: "Password must contain at least 8 characters." });
+    }
+
+    const existing = await db.select({ id: users.id }).from(users)
+      .where(eq(users.email, email)).limit(1);
+    if (existing.length) {
+      return res.status(409).json({ message: "An account with this email already exists." });
+    }
+
+    const hashedPassword = await bcrypt.hash(password, 10);
+    const inserted = await db.insert(users).values({
+      name,
+      email,
+      password: hashedPassword,
+      role: "USER",
+    });
+    const userId = Number(inserted.insertId ?? inserted[0]?.insertId);
+    const token = jwt.sign(
+      { userId, email, role: "USER" },
+      JWT_SECRET,
+      { expiresIn: "24h" }
+    );
+
+    return res.status(201).json({
+      message: "Account created successfully.",
+      token,
+      user: { id: userId, name, email },
+    });
+  } catch (error) {
+    if (error.code === "ER_DUP_ENTRY" || error.cause?.code === "ER_DUP_ENTRY") {
+      return res.status(409).json({ message: "An account with this email already exists." });
+    }
+    console.error("Registration error:", error);
+    return res.status(500).json({ message: "Could not create the account." });
+  }
+});
 
 //Bejelentkezes, Jelszo Hasheles es Titkositas (sokat szarakodtam vele)
 router.post("/login", async (req, res) => {
