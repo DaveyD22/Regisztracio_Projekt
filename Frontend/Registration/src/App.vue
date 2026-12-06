@@ -1,11 +1,7 @@
-<script setup lang="ts">
-import RegistrationManager from './components/registrationManager.vue';
-
-</script>
-
 <script setup>
+import RegistrationManager from './components/registrationManager.vue'
 </script>
 
 <template>
-  <RegistrationManager/>
+  <RegistrationManager />
 </template>
