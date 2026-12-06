@@ -118,9 +118,9 @@ onMounted(loadData)
   <main class="min-h-screen bg-[#f7f8f5] text-[#17221e]">
     <header class="border-b border-[#e5e9e3] bg-white">
       <div class="mx-auto flex max-w-7xl items-center justify-between px-5 py-5 sm:px-8">
-        <a href="#" class="inline-flex items-center gap-2.5 font-[Manrope] text-[22px] font-extrabold tracking-tight text-[#17221e] no-underline">
-          <span class="grid h-8 w-8 place-items-center rounded-[10px] bg-[#d6e5c9] text-lg text-[#18342b]">✳</span>
-          studio<span class="-ml-2.5 text-[#78966b]">.</span>
+        <a href="https://mathiasz.hu/" class="inline-flex items-center gap-2.5 font-[Manrope] text-[22px] font-extrabold tracking-tight text-[#17221e] no-underline">
+          <span class="grid h-8 w-8 place-items-center rounded-[10px] bg-[#009ee7] text-lg text-[#e7fff7]">✳</span>
+          Mathiász<span class="-ml-2.5 text-[#78966b]">.</span>
         </a>
         <div class="flex items-center gap-4">
           <span class="hidden text-sm text-[#68756d] sm:inline">Hello, {{ user.name || user.email || 'Student' }}</span>
@@ -132,7 +132,7 @@ onMounted(loadData)
     <section class="mx-auto max-w-7xl px-5 py-10 sm:px-8">
       <div class="mb-9">
         <p class="text-[10px] font-bold tracking-[2px] text-[#72866e]">YOUR LEARNING SPACE</p>
-        <h1 class="mt-2 font-[Manrope] text-3xl font-bold tracking-tight sm:text-4xl">Discover your next class.</h1>
+        <h1 class="mt-2 font-[Manrope] text-3xl font-bold tracking-tight sm:text-4xl">Choose which classes you want to attend.</h1>
         <p class="mt-2 text-sm text-[#77817a]">Browse available classes and manage your applications.</p>
       </div>
 
