@@ -51,7 +51,7 @@ router.post("/register", async (req, res) => {
     return res.status(201).json({
       message: "Account created successfully.",
       token,
-      user: { id: userId, name, email },
+      user: { id: userId, name, email, role: "USER" },
     });
   } catch (error) {
     if (error.code === "ER_DUP_ENTRY" || error.cause?.code === "ER_DUP_ENTRY") {
@@ -59,6 +59,23 @@ router.post("/register", async (req, res) => {
     }
     console.error("Registration error:", error);
     return res.status(500).json({ message: "Could not create the account." });
+  }
+});
+
+// Return the current account and its latest role from the database.
+router.get("/me", verifyToken, async (req, res) => {
+  try {
+    const rows = await db
+      .select({ id: users.id, name: users.name, email: users.email, role: users.role })
+      .from(users)
+      .where(eq(users.id, Number(req.user.userId)))
+      .limit(1);
+
+    if (!rows.length) return res.status(404).json({ message: "Account not found." });
+    return res.status(200).json({ user: rows[0] });
+  } catch (error) {
+    console.error("Current-user lookup error:", error);
+    return res.status(500).json({ message: "Could not load the current account." });
   }
 });
 
@@ -98,6 +115,7 @@ router.post("/login", async (req, res) => {
         id: user.id,
         name: user.name,
         email: user.email,
+        role: user.role,
       },
     });
   } catch (error) {

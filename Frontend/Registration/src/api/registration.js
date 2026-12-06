@@ -49,6 +49,10 @@ export function getClasses(search = '') {
   return request(`/${query}`)
 }
 
+export function getCurrentUser() {
+  return request("/me")
+}
+
 export function getMyBookings() {
   return request('/my-bookings')
 }
@@ -59,4 +63,11 @@ export function applyForClass(lessonId) {
 
 export function cancelBooking(lessonId) {
   return request(`/book/${lessonId}`, { method: 'DELETE' })
+}
+export function createClass(details) {
+  return post('/create', details)
+}
+
+export function deleteClass(lessonId) {
+  return request(`/delete-lesson/${lessonId}`, { method: 'DELETE' })
 }
